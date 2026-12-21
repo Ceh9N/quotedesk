@@ -2,10 +2,11 @@
 
 QuoteDesk prepares price quotes for small service businesses. A quote has a
 client, a list of lines and optional discounts. The app calculates the total,
-the VAT for each rate and the amount to pay, exact to the cent.
+the VAT for each rate and the amount to pay, exact to the cent. The client gets
+a PDF or a link that expires.
 
-> In progress. Quotes, lines, discounts and totals work. PDF files, links that
-> expire and the visual design come next.
+> In progress. Quotes, discounts, PDF files and client links work. The visual
+> design comes next.
 
 ## How amounts are calculated
 
@@ -59,7 +60,6 @@ percentage or `25.00` for an amount.
 
 Discounts are agreed without VAT and lower the amount that VAT is charged on.
 
-
 The rest depends on the business and its accountant, so these are settings:
 
 | Variable | Default | Meaning |
@@ -67,12 +67,31 @@ The rest depends on the business and its accountant, so these are settings:
 | `QUOTEDESK_CURRENCY` | `EUR` | Three-letter code printed next to amounts. Only currencies with two decimals work |
 | `QUOTEDESK_VAT_RATES` | `21,9,0` | Percentages offered for a line. The first is the default |
 | `QUOTEDESK_VAT_ROUNDING` | `per_rate` | `per_rate` rounds VAT once for each rate, `per_line` rounds it on every line |
+| `QUOTEDESK_LINK_DAYS` | `14` | How long a new client link works, 1 to 365 days |
+| `QUOTEDESK_TIMEZONE` | `Europe/Amsterdam` | Time zone for the dates on screen and in the PDF |
+| `QUOTEDESK_COMPANY_NAME` | `Example Company` | The sender, printed on every quote |
+| `QUOTEDESK_COMPANY_DETAILS` | empty | One line under the name: address, VAT number, phone |
 
 The rounding choice matters. Three lines of 0.03 at 21% carry 0.02 of VAT per
 rate and 0.03 per line.
 
 Each quote keeps the currency and rounding it was created with. Changing a
 setting never changes the total of an existing quote.
+
+## Sending a quote
+
+- **PDF.** An A4 file with page numbers. The table header repeats on every
+  page. It is made on the server without a browser and uses the same template
+  as the client page, so the figures match.
+- **Client link.** A page with the quote and the PDF, for anyone who has the
+  link. The address holds 40 random characters, so it cannot be guessed.
+- **Expiry.** The link works for 14 days. After that both the page and the PDF
+  answer 410 and show nothing about the quote.
+- **Control.** A quote has one link. Replacing it or turning it off stops the
+  old address at once.
+
+The page sets no cookies. It tells browsers not to store it, search engines
+not to list it, and other sites are never sent its address.
 
 ## Input rules
 
@@ -86,6 +105,7 @@ setting never changes the total of an existing quote.
 
 - PHP 8.5, Laravel 13, Blade
 - PostgreSQL 17
+- Dompdf for PDF files
 - FrankenPHP in a non-root Docker image
 - Kubernetes manifests for a local [kind](https://kind.sigs.k8s.io/) cluster:
   two web replicas with a read-only file system, PostgreSQL with a volume, and
@@ -128,7 +148,7 @@ docker compose run --build --rm test
 
 The tests run against their own PostgreSQL, which keeps its data in memory.
 They cover rounding, discounts, totals, the largest amounts, form and database limits,
-settings and all pages.
+settings, all pages, link expiry and the text inside the PDF.
 
 ## Project layout
 
@@ -136,10 +156,12 @@ settings and all pages.
 app/Money/FixedPoint.php   Decimals as integers: read, write, multiply, round
 app/Money/Allocation.php   Splits an amount without losing a cent
 app/Quotes/                Lines, discounts, VAT, totals and settings
+app/Pdf/QuotePdf.php       PDF settings and page numbers
 app/Models/                Quote and QuoteItem
 app/Http/                  Controllers and form validation
 app/Rules/                 Checks for decimals, discounts and single-line text
 config/quotedesk.php       Business settings
+routes/shared.php          Client pages, separate from the internal ones
 resources/views/           Pages
 k8s/                       Kubernetes manifests and local-up.sh
 ```
@@ -147,6 +169,12 @@ k8s/                       Kubernetes manifests and local-up.sh
 ## Known limits
 
 - **No sign-in.** Anyone who can open the app can see and change every quote.
-  Use synthetic data only.
+  Before real use, put everything except `/q/`, `/css/` and the health checks
+  behind a sign-in. Otherwise a client could open `/quotes` too. Use synthetic
+  data only.
+- **A link shows the current quote.** If you change the quote after sending
+  the link, the client sees the change.
+- **PDF letters.** Latin, Cyrillic and Greek work. Chinese, Japanese and Korean
+  do not.
 - **Quotes cannot be deleted** from the interface.
 - **No protection from simultaneous edits.** The last save wins.
