@@ -1,10 +1,10 @@
 # QuoteDesk
 
 QuoteDesk prepares price quotes for small service businesses. A quote has a
-client and a list of lines. The app calculates the total, the VAT for each
-rate and the amount to pay, exact to the cent.
+client, a list of lines and optional discounts. The app calculates the total,
+the VAT for each rate and the amount to pay, exact to the cent.
 
-> In progress. Quotes, lines and totals work. Discounts, PDF files, links that
+> In progress. Quotes, lines, discounts and totals work. PDF files, links that
 > expire and the visual design come next.
 
 ## How amounts are calculated
@@ -31,9 +31,36 @@ quantities as thousandths and VAT rates as hundredths of a percent.
 - **Totals** are not stored. They are calculated from the lines, so the two
   cannot disagree.
 
+### Discounts
+
+A line can have a discount, and so can the whole quote. Type `10%` for a
+percentage or `25.00` for an amount.
+
+| | EUR |
+| --- | ---: |
+| Line at 21% VAT, 200.00 less 10% | 180.00 |
+| Line at 9% VAT, 25.00 less 5.00 | 20.00 |
+| Sum of lines | 200.00 |
+| Quote discount 10% | −20.00 |
+| Total without VAT | 180.00 |
+| VAT 21% on 162.00 | 34.02 |
+| VAT 9% on 18.00 | 1.62 |
+| **Total with VAT** | **215.64** |
+
+- **Order.** Line discounts come first, then the quote discount on what is
+  left, then VAT.
+- **Shared between VAT rates.** The quote discount is split in proportion to
+  the amount at each rate. Leftover cents go to the shares that lost the most
+  by rounding, so the parts always add up to the discount.
+- **Never below zero.** A discount larger than its line or quote is refused.
+  If lines are removed later, the discount stops at zero and the page says so.
+
 ### Assumptions
 
-These depend on the business and its accountant, so they are settings:
+Discounts are agreed without VAT and lower the amount that VAT is charged on.
+
+
+The rest depends on the business and its accountant, so these are settings:
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -100,17 +127,18 @@ docker compose run --build --rm test
 ```
 
 The tests run against their own PostgreSQL, which keeps its data in memory.
-They cover rounding, totals, the largest amounts, form and database limits,
+They cover rounding, discounts, totals, the largest amounts, form and database limits,
 settings and all pages.
 
 ## Project layout
 
 ```text
 app/Money/FixedPoint.php   Decimals as integers: read, write, multiply, round
-app/Quotes/                Lines, VAT, totals and settings
+app/Money/Allocation.php   Splits an amount without losing a cent
+app/Quotes/                Lines, discounts, VAT, totals and settings
 app/Models/                Quote and QuoteItem
 app/Http/                  Controllers and form validation
-app/Rules/                 Checks for decimals and single-line text
+app/Rules/                 Checks for decimals, discounts and single-line text
 config/quotedesk.php       Business settings
 resources/views/           Pages
 k8s/                       Kubernetes manifests and local-up.sh
