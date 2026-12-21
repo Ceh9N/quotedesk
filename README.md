@@ -5,8 +5,7 @@ client, a list of lines and optional discounts. The app calculates the total,
 the VAT for each rate and the amount to pay, exact to the cent. The client gets
 a PDF or a link that expires.
 
-> In progress. Quotes, discounts, PDF files and client links work. The visual
-> design comes next.
+> In progress. Every feature works. Demo data and screenshots come next.
 
 ## How amounts are calculated
 
@@ -110,7 +109,8 @@ not to list it, and other sites are never sent its address.
 - Kubernetes manifests for a local [kind](https://kind.sigs.k8s.io/) cluster:
   two web replicas with a read-only file system, PostgreSQL with a volume, and
   a migration job that runs before each rollout
-- No JavaScript
+- Plain CSS and no JavaScript. The design is described in
+  [docs/DESIGN.md](docs/DESIGN.md)
 
 ## Run with Docker
 
@@ -148,7 +148,7 @@ docker compose run --build --rm test
 
 The tests run against their own PostgreSQL, which keeps its data in memory.
 They cover rounding, discounts, totals, the largest amounts, form and database limits,
-settings, all pages, link expiry and the text inside the PDF.
+settings, all pages, error messages, link expiry and the text inside the PDF.
 
 ## Project layout
 
@@ -163,6 +163,7 @@ app/Rules/                 Checks for decimals, discounts and single-line text
 config/quotedesk.php       Business settings
 routes/shared.php          Client pages, separate from the internal ones
 resources/views/           Pages
+docs/DESIGN.md             Colours, layout and accessibility
 k8s/                       Kubernetes manifests and local-up.sh
 ```
 
