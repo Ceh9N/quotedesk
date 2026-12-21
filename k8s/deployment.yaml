@@ -1,0 +1,82 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: quotedesk
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: quotedesk
+  template:
+    metadata:
+      labels:
+        app: quotedesk
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: web
+          image: quotedesk:local
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: APP_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: quotedesk
+                  key: app-key
+            - name: DB_HOST
+              value: postgres
+            - name: DB_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: quotedesk-db
+                  key: POSTGRES_DB
+            - name: DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: quotedesk-db
+                  key: POSTGRES_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: quotedesk-db
+                  key: POSTGRES_PASSWORD
+          ports:
+            - name: http
+              containerPort: 8080
+          livenessProbe:
+            httpGet:
+              path: /up
+              port: http
+            initialDelaySeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: http
+            periodSeconds: 5
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 512Mi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+            # Blade compiles templates here, including the one behind /up.
+            - name: views
+              mountPath: /app/storage/framework/views
+      volumes:
+        - name: tmp
+          emptyDir: {}
+        - name: views
+          emptyDir: {}

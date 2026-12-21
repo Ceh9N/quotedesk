@@ -1,0 +1,46 @@
+# Local use only. The databases accept any password and publish no ports.
+services:
+  db:
+    image: postgres:17-alpine
+    environment: &db
+      POSTGRES_DB: quotedesk
+      POSTGRES_USER: quotedesk
+      POSTGRES_HOST_AUTH_METHOD: trust
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck: &ready
+      test: [CMD, pg_isready, -h, 127.0.0.1, -U, quotedesk]
+      interval: 1s
+      timeout: 3s
+      retries: 30
+
+  web:
+    build: {context: ., target: app}
+    depends_on: {db: {condition: service_healthy}}
+    environment:
+      DB_HOST: db
+      DB_DATABASE: quotedesk
+      DB_USERNAME: quotedesk
+    # Without APP_KEY a new one is made on every start, which only ends open sessions.
+    command:
+      - sh
+      - -c
+      - |
+        export APP_KEY="$${APP_KEY:-base64:$$(head -c 32 /dev/urandom | base64)}"
+        php artisan migrate --force && exec frankenphp run --config /etc/frankenphp/Caddyfile
+    ports: ["127.0.0.1:8082:8080"]
+
+  test-db:
+    image: postgres:17-alpine
+    profiles: [test]
+    environment: {<<: *db, POSTGRES_DB: quotedesk_test}
+    tmpfs: [/var/lib/postgresql/data]
+    healthcheck: *ready
+
+  test:
+    build: {context: ., target: test}
+    profiles: [test]
+    depends_on: {test-db: {condition: service_healthy}}
+    environment: {DB_HOST: test-db, DB_USERNAME: quotedesk}
+
+volumes:
+  db:

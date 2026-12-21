@@ -1,0 +1,55 @@
+# Applied by local-up.sh before the web rollout, so replicas never race to migrate.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: quotedesk-migrate
+spec:
+  backoffLimit: 3
+  template:
+    spec:
+      restartPolicy: Never
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: migrate
+          image: quotedesk:local
+          imagePullPolicy: IfNotPresent
+          command: [php, artisan, migrate, --force]
+          env:
+            - name: APP_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: quotedesk
+                  key: app-key
+            - name: DB_HOST
+              value: postgres
+            - name: DB_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: quotedesk-db
+                  key: POSTGRES_DB
+            - name: DB_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: quotedesk-db
+                  key: POSTGRES_USER
+            - name: DB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: quotedesk-db
+                  key: POSTGRES_PASSWORD
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir: {}
