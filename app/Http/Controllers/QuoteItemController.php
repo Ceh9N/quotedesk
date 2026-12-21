@@ -14,7 +14,8 @@ class QuoteItemController extends Controller
     {
         $quote->items()->create($request->toItem());
 
-        return to_route('quotes.show', $quote)->with('status', 'Line added.');
+        // Opens at the empty form, ready for the next line.
+        return to_route('quotes.show', $quote)->withFragment('description')->with('status', 'Line added.');
     }
 
     public function edit(Quote $quote, QuoteItem $item): View

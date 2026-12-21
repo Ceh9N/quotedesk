@@ -2,77 +2,82 @@
 <x-layout :title="$quote->number()">
     <div class="heading">
         <div>
-            <h1>{{ $quote->number() }} · {{ $quote->title }}</h1>
-            <p>{{ $quote->client_name }}</p>
+            <h1><span class="number">{{ $quote->number() }}</span> {{ $quote->title }}</h1>
+            <p>For {{ $quote->client_name }}</p>
         </div>
         <div class="tools">
-            <a href="{{ route('quotes.edit', $quote) }}">Edit client and title</a>
-            <a href="{{ route('quotes.pdf', $quote) }}">Download PDF</a>
+            <a class="button second" href="{{ route('quotes.edit', $quote) }}">Edit client and title</a>
+            @if ($quote->items->isNotEmpty())<a class="button second" href="{{ route('quotes.pdf', $quote) }}">Download PDF</a>@endif
         </div>
     </div>
 
-    @if ($quote->items->isEmpty())
-        <p class="card">This quote has no lines yet.</p>
-    @else
-        <div class="card scroll">
-            <table>
-                <thead><tr><th>Description</th><th class="num">Quantity</th><th class="num">Unit price</th><th class="num">VAT</th><th class="num">Amount</th><th><span class="hidden">Actions</span></th></tr></thead>
-                <tbody>
-                @foreach ($quote->items as $item)
-                    <tr>
-                        @include('quotes._line')
-                        <td class="actions">
-                            <a href="{{ route('quotes.items.edit', [$quote, $item]) }}" aria-label="Edit {{ $item->description }}">Edit</a>
-                            <form method="post" action="{{ route('quotes.items.destroy', [$quote, $item]) }}">
-                                @csrf
-                                @method('DELETE')
-                                <button class="link" aria-label="Remove {{ $item->description }}">Remove</button>
-                            </form>
-                        </td>
-                    </tr>
-                @endforeach
-                </tbody>
-            </table>
-        </div>
-        <div class="card">@include('quotes._totals', ['internal' => true])</div>
-        <form class="card inline" method="post" action="{{ route('quotes.discount', $quote) }}">
-            @csrf
-            @method('PUT')
-            <x-field name="quote_discount" label="Discount on the whole quote, 10% or 25.00" maxlength="20" :value="$quote->discount" />
-            <button>Save discount</button>
-        </form>
-
-        <h2>Client link</h2>
-        <div class="card">
-            @if ($quote->hasOpenLink())
-                <div class="field">
-                    <label for="client_link">Anyone with this link can read the quote</label>
-                    <input id="client_link" readonly value="{{ route('shared.show', $quote->link_token) }}">
+    <div class="columns">
+        <div>
+            @if ($quote->items->isEmpty())
+                <div class="sheet empty">
+                    <h2>This quote has no lines yet.</h2>
+                    <p>Add the first one below. Totals, discount and the client link appear after that.</p>
                 </div>
-                <p>Open until {{ $quote->link_expires_at->timezone(QuoteSettings::timezone())->format('j F Y, H:i T') }}. The client always sees the current version of the quote.</p>
             @else
-                <p>{{ $quote->link_token ? 'The last link has expired.' : 'There is no link yet.' }} A new one works for {{ QuoteSettings::linkDays() }} days.</p>
+                <div class="sheet">@include('quotes._lines', ['editable' => true])</div>
             @endif
-            <div class="tools">
-                <form method="post" action="{{ route('quotes.link.store', $quote) }}">
-                    @csrf
-                    <button>{{ $quote->hasOpenLink() ? 'Replace link' : 'Create link' }}</button>
-                </form>
-                @if ($quote->hasOpenLink())
-                    <form method="post" action="{{ route('quotes.link.destroy', $quote) }}">
-                        @csrf
-                        @method('DELETE')
-                        <button class="link">Turn off</button>
-                    </form>
-                @endif
-            </div>
-        </div>
-    @endif
 
-    <h2>Add a line</h2>
-    <form class="card" method="post" action="{{ route('quotes.items.store', $quote) }}">
-        @csrf
-        @include('items._fields', ['item' => null])
-        <button>Add line</button>
-    </form>
+            <form class="sheet" method="post" action="{{ route('quotes.items.store', $quote) }}">
+                <h2>Add a line</h2>
+                @csrf
+                @include('items._fields', ['item' => null])
+                <button>Add line</button>
+            </form>
+        </div>
+
+        @if ($quote->items->isNotEmpty())
+            <div>
+                <section class="sheet">
+                    <h2>Totals</h2>
+                    @include('quotes._totals', ['internal' => true])
+                    <form method="post" action="{{ route('quotes.discount', $quote) }}">
+                        @csrf
+                        @method('PUT')
+                        <x-field name="quote_discount" label="Discount on the whole quote" maxlength="20" hint="Optional: 10% or 25.00" :value="$quote->discount" />
+                        <button class="second">Save discount</button>
+                    </form>
+                </section>
+
+                <section class="sheet copy">
+                    <h2>Client link</h2>
+                    @if ($quote->hasOpenLink())
+                        <div class="field">
+                            <label for="client_link">Anyone with this link can read the quote</label>
+                            <input id="client_link" readonly value="{{ route('shared.show', $quote->link_token) }}">
+                        </div>
+                        <p>Open until {{ $quote->link_expires_at->timezone(QuoteSettings::timezone())->format('j F Y, H:i T') }}. The client always sees the current version of the quote.</p>
+                        <div class="tools">
+                            <a class="button" href="{{ route('shared.show', $quote->link_token) }}">See client page</a>
+                            <details class="confirm">
+                                <summary>Replace or turn off</summary>
+                                <p class="hint">The current link stops working at once.</p>
+                                <div class="tools">
+                                    <form method="post" action="{{ route('quotes.link.store', $quote) }}">
+                                        @csrf
+                                        <button class="second">Replace link</button>
+                                    </form>
+                                    <form method="post" action="{{ route('quotes.link.destroy', $quote) }}">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button class="danger">Turn off</button>
+                                    </form>
+                                </div>
+                            </details>
+                        </div>
+                    @else
+                        <p>{{ $quote->link_token ? 'The last link has expired.' : 'There is no link yet.' }} A new one works for {{ QuoteSettings::linkDays() }} days.</p>
+                        <form method="post" action="{{ route('quotes.link.store', $quote) }}">
+                            @csrf
+                            <button>Create link</button>
+                        </form>
+                    @endif
+                </section>
+            </div>
+        @endif
+    </div>
 </x-layout>

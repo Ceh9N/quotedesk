@@ -45,7 +45,7 @@ class QuoteTest extends TestCase
         $this->assertSame('Example Studio', $quote->client_name);
         $this->get("/quotes/{$quote->id}")->assertOk()->assertSee('This quote has no lines yet.');
 
-        $this->post("/quotes/{$quote->id}/items", self::LINE)->assertRedirect("/quotes/{$quote->id}");
+        $this->post("/quotes/{$quote->id}/items", self::LINE)->assertRedirect("/quotes/{$quote->id}#description");
         $this->post("/quotes/{$quote->id}/items", [...self::LINE, 'description' => 'Labour', 'quantity' => '40', 'unit' => 'h', 'unit_price' => '55'])->assertRedirect();
         $this->post("/quotes/{$quote->id}/items", [...self::LINE, 'description' => 'Plants', 'quantity' => '1', 'unit_price' => '50.00', 'vat_rate_bps' => '900'])->assertRedirect();
 

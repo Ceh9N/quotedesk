@@ -1,6 +1,7 @@
 <x-layout :title="$quote->exists ? 'Edit '.$quote->number() : 'New quote'">
-    <h1>{{ $quote->exists ? 'Edit '.$quote->number() : 'New quote' }}</h1>
-    <form class="card" method="post" action="{{ $quote->exists ? route('quotes.update', $quote) : route('quotes.store') }}">
+    <p class="back"><a href="{{ $quote->exists ? route('quotes.show', $quote) : route('quotes.index') }}">Back to {{ $quote->exists ? $quote->number() : 'quotes' }}</a></p>
+    <div class="heading"><div><h1>{{ $quote->exists ? 'Edit '.$quote->number() : 'New quote' }}</h1></div></div>
+    <form class="sheet" method="post" action="{{ $quote->exists ? route('quotes.update', $quote) : route('quotes.store') }}">
         @csrf
         @if ($quote->exists) @method('PUT') @endif
         <x-field name="client_name" label="Client" maxlength="120" :value="$quote->client_name" />

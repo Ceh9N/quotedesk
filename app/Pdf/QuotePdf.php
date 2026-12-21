@@ -30,7 +30,7 @@ final class QuotePdf
         $pdf->addInfo('Title', $quote->number());
         $pdf->getCanvas()->page_text(
             42, 806, $quote->number().' · Page {PAGE_NUM} of {PAGE_COUNT}',
-            $pdf->getFontMetrics()->getFont('DejaVu Sans'), 8, [0.33, 0.38, 0.44],
+            $pdf->getFontMetrics()->getFont('DejaVu Sans'), 8, [0.32, 0.35, 0.47],
         );
 
         return (string) $pdf->output();
