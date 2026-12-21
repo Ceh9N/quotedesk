@@ -1,0 +1,61 @@
+<?php
+
+namespace App\Http\Requests;
+
+use App\Models\QuoteItem;
+use App\Money\FixedPoint;
+use App\Quotes\QuoteSettings;
+use App\Rules\DecimalBetween;
+use App\Rules\PlainLine;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+
+class QuoteItemRequest extends FormRequest
+{
+    public function rules(): array
+    {
+        return [
+            'description' => ['bail', 'required', 'string', new PlainLine, 'max:200'],
+            'unit' => ['bail', 'required', 'string', new PlainLine, 'max:20'],
+            'quantity' => ['bail', 'required', 'string', new DecimalBetween(3, 1, 999_999_999)],
+            'unit_price' => ['bail', 'required', 'string', new DecimalBetween(2, 0, 99_999_999)],
+            'vat_rate_bps' => ['bail', 'required', 'string', Rule::in(self::vatRates($this->route('item')))],
+        ];
+    }
+
+    public function attributes(): array
+    {
+        return ['unit_price' => 'unit price', 'vat_rate_bps' => 'VAT rate'];
+    }
+
+    /** The validated input as the integers the database stores. */
+    public function toItem(): array
+    {
+        $input = $this->validated();
+
+        return [
+            'description' => $input['description'],
+            'unit' => $input['unit'],
+            'quantity_milli' => FixedPoint::parse($input['quantity'], 3),
+            'unit_price_cents' => FixedPoint::parse($input['unit_price'], 2),
+            'vat_rate_bps' => (int) $input['vat_rate_bps'],
+        ];
+    }
+
+    /**
+     * Rates to choose from. A line keeps its own rate after that rate leaves
+     * the configuration, so editing the description does not change its VAT.
+     *
+     * @return list<int>
+     */
+    public static function vatRates(?QuoteItem $item = null): array
+    {
+        $rates = QuoteSettings::vatRatesBps();
+
+        if ($item !== null) {
+            $rates[] = $item->vat_rate_bps;
+        }
+
+        return array_values(array_unique($rates));
+    }
+}

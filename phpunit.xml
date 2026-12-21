@@ -1,0 +1,39 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         cacheDirectory=".phpunit.cache"
+         failOnWarning="true"
+         failOnRisky="true"
+         colors="true"
+>
+    <testsuites>
+        <testsuite name="Unit">
+            <directory>tests/Unit</directory>
+        </testsuite>
+        <testsuite name="Feature">
+            <directory>tests/Feature</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <!-- Laravel reads $_SERVER before $_ENV, so only <server> overrides what the
+         container sets. The tests wipe their database, and this keeps them off
+         the real one. -->
+    <php>
+        <server name="APP_ENV" value="testing"/>
+        <server name="APP_KEY" value="only-for-tests-only-for-tests-32"/>
+        <server name="APP_DEBUG" value="true"/>
+        <server name="CACHE_STORE" value="array"/>
+        <server name="SESSION_DRIVER" value="array"/>
+        <server name="DB_CONNECTION" value="pgsql"/>
+        <server name="DB_URL" value=""/>
+        <server name="DB_DATABASE" value="quotedesk_test"/>
+        <server name="QUOTEDESK_CURRENCY" value="EUR"/>
+        <server name="QUOTEDESK_VAT_RATES" value="21,9,0"/>
+        <server name="QUOTEDESK_VAT_ROUNDING" value="per_rate"/>
+    </php>
+</phpunit>
