@@ -16,9 +16,12 @@ table { width: 100%; border-collapse: collapse; }
 th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #e6e9ee; vertical-align: top; }
 .num { text-align: right; white-space: nowrap; font-variant-numeric: tabular-nums; }
 .actions { display: flex; gap: .75rem; justify-content: flex-end; }
-.totals > div { display: flex; justify-content: space-between; gap: 1rem; padding: .25rem 0; }
-.totals dd { margin: 0; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.totals .grand { font-weight: 700; border-top: 1px solid #1d2430; margin-top: .25rem; }
+.totals th, .totals td, .facts th, .facts td { padding: .25rem 0; border: 0; }
+.totals th, .facts th { font-weight: 400; }
+.facts th { width: 6rem; color: #55606f; }
+.lines { margin: 1rem 0; }
+.totals .grand th, .totals .grand td { font-weight: 700; border-top: 1px solid #1d2430; }
+.tools { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; align-items: center; }
 .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0 1rem; align-items: end; }
 .field { margin-bottom: 1rem; align-self: start; }
 small { display: block; color: #55606f; }

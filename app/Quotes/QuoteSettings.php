@@ -27,6 +27,38 @@ final class QuoteSettings
             ?? throw new InvalidArgumentException("QUOTEDESK_VAT_ROUNDING must be per_rate or per_line, got \"{$value}\"");
     }
 
+    /** Printed at the top of the client page and the PDF. */
+    public static function companyName(): string
+    {
+        return (string) config('quotedesk.company_name');
+    }
+
+    public static function companyDetails(): string
+    {
+        return (string) config('quotedesk.company_details');
+    }
+
+    /** Dates are stored in UTC and shown in this time zone. */
+    public static function timezone(): string
+    {
+        $timezone = (string) config('quotedesk.timezone');
+
+        if (! in_array($timezone, timezone_identifiers_list(), true)) {
+            throw new InvalidArgumentException("QUOTEDESK_TIMEZONE is not a known time zone: \"{$timezone}\"");
+        }
+
+        return $timezone;
+    }
+
+    public static function linkDays(): int
+    {
+        $days = filter_var(config('quotedesk.link_days'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1, 'max_range' => 365]]);
+
+        return $days !== false
+            ? $days
+            : throw new InvalidArgumentException('QUOTEDESK_LINK_DAYS must be a whole number from 1 to 365');
+    }
+
     /** @return non-empty-list<int> rates in basis points: 21% is 2100 */
     public static function vatRatesBps(): array
     {

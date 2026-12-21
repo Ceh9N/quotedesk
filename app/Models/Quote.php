@@ -8,6 +8,7 @@ use App\Quotes\QuoteTotals;
 use App\Quotes\VatRounding;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Str;
 
 class Quote extends Model
 {
@@ -15,7 +16,7 @@ class Quote extends Model
 
     protected function casts(): array
     {
-        return ['vat_rounding' => VatRounding::class, 'discount' => DiscountCast::class];
+        return ['vat_rounding' => VatRounding::class, 'discount' => DiscountCast::class, 'link_expires_at' => 'immutable_datetime'];
     }
 
     protected static function booted(): void
@@ -43,6 +44,25 @@ class Quote extends Model
     public function totals(): QuoteTotals
     {
         return QuoteTotals::of($this->items->map->toLine(), $this->vat_rounding, $this->discount);
+    }
+
+    /** Any earlier link stops working, because a quote has only one. */
+    public function createLink(): void
+    {
+        $this->forceFill([
+            'link_token' => Str::random(40),
+            'link_expires_at' => now()->addDays(QuoteSettings::linkDays()),
+        ])->save();
+    }
+
+    public function removeLink(): void
+    {
+        $this->forceFill(['link_token' => null, 'link_expires_at' => null])->save();
+    }
+
+    public function hasOpenLink(): bool
+    {
+        return $this->link_expires_at?->isFuture() ?? false;
     }
 
     public function money(int $cents): string

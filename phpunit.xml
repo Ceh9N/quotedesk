@@ -35,5 +35,9 @@
         <server name="QUOTEDESK_CURRENCY" value="EUR"/>
         <server name="QUOTEDESK_VAT_RATES" value="21,9,0"/>
         <server name="QUOTEDESK_VAT_ROUNDING" value="per_rate"/>
+        <server name="QUOTEDESK_COMPANY_NAME" value="Example Company"/>
+        <server name="QUOTEDESK_COMPANY_DETAILS" value=""/>
+        <server name="QUOTEDESK_TIMEZONE" value="Europe/Amsterdam"/>
+        <server name="QUOTEDESK_LINK_DAYS" value="14"/>
     </php>
 </phpunit>

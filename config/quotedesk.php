@@ -17,4 +17,13 @@ return [
     // "per_rate" or "per_line", see App\Quotes\VatRounding.
     'vat_rounding' => env('QUOTEDESK_VAT_ROUNDING', 'per_rate'),
 
+    // Who sends the quotes. Details are optional: address, VAT number, phone.
+    'company_name' => env('QUOTEDESK_COMPANY_NAME', 'Example Company'),
+    'company_details' => env('QUOTEDESK_COMPANY_DETAILS', ''),
+
+    'timezone' => env('QUOTEDESK_TIMEZONE', 'Europe/Amsterdam'),
+
+    // How long a new client link works. Existing links keep their date.
+    'link_days' => env('QUOTEDESK_LINK_DAYS', 14),
+
 ];

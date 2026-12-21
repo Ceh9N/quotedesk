@@ -4,7 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Http\Requests\QuoteRequest;
 use App\Models\Quote;
+use App\Pdf\QuotePdf;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 class QuoteController extends Controller
@@ -31,6 +33,11 @@ class QuoteController extends Controller
     public function show(Quote $quote): View
     {
         return view('quotes.show', ['quote' => $quote, 'totals' => $quote->totals()]);
+    }
+
+    public function pdf(Quote $quote): Response
+    {
+        return QuotePdf::download($quote);
     }
 
     public function edit(Quote $quote): View
