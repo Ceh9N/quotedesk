@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class QuoteItem extends Model
 {
-    protected $fillable = ['description', 'unit', 'quantity_milli', 'unit_price_cents', 'vat_rate_bps'];
+    protected $fillable = ['description', 'unit', 'quantity_milli', 'unit_price_cents', 'vat_rate_bps', 'discount'];
 
     protected function casts(): array
     {
@@ -16,6 +16,7 @@ class QuoteItem extends Model
             'quantity_milli' => 'integer',
             'unit_price_cents' => 'integer',
             'vat_rate_bps' => 'integer',
+            'discount' => DiscountCast::class,
         ];
     }
 
@@ -27,6 +28,6 @@ class QuoteItem extends Model
 
     public function toLine(): QuoteLine
     {
-        return new QuoteLine($this->quantity_milli, $this->unit_price_cents, $this->vat_rate_bps);
+        return new QuoteLine($this->quantity_milli, $this->unit_price_cents, $this->vat_rate_bps, $this->discount);
     }
 }

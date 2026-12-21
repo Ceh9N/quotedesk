@@ -2,10 +2,15 @@
 
 namespace App\Quotes;
 
+use App\Money\Allocation;
+
 final readonly class QuoteTotals
 {
     /** @param list<VatSummary> $vat highest rate first */
     private function __construct(
+        /** Sum of the lines, after line discounts and before the quote discount. */
+        public int $linesCents,
+        public int $discountCents,
         public int $netCents,
         public array $vat,
         public int $vatCents,
@@ -13,30 +18,46 @@ final readonly class QuoteTotals
     ) {}
 
     /** @param iterable<QuoteLine> $lines */
-    public static function of(iterable $lines, VatRounding $rounding): self
+    public static function of(iterable $lines, VatRounding $rounding, ?Discount $discount = null): self
     {
-        $net = [];
-        $lineVat = [];
-
+        $linesByRate = [];
         foreach ($lines as $line) {
-            $rate = $line->vatRateBps;
-            $net[$rate] = ($net[$rate] ?? 0) + $line->netCents();
-            $lineVat[$rate] = ($lineVat[$rate] ?? 0) + QuoteLine::vatCents($line->netCents(), $rate);
+            $linesByRate[$line->vatRateBps][] = $line->netCents();
         }
+        krsort($linesByRate);
 
-        krsort($net);
+        $sums = array_map(array_sum(...), $linesByRate);
+        $linesTotal = array_sum($sums);
+        $discountTotal = $discount?->centsOff($linesTotal) ?? 0;
+
+        // Each VAT rate carries its share of the discount. Otherwise VAT would
+        // be charged on money the client does not pay.
+        $shares = Allocation::split($discountTotal, $sums);
 
         $vat = [];
-        foreach ($net as $rate => $netCents) {
-            $vat[] = new VatSummary($rate, $netCents, match ($rounding) {
-                VatRounding::PerRate => QuoteLine::vatCents($netCents, $rate),
-                VatRounding::PerLine => $lineVat[$rate],
+        foreach ($linesByRate as $rate => $lineAmounts) {
+            $net = $sums[$rate] - $shares[$rate];
+            $vat[] = new VatSummary($rate, $net, match ($rounding) {
+                VatRounding::PerRate => QuoteLine::vatCents($net, $rate),
+                VatRounding::PerLine => self::vatPerLine($lineAmounts, $shares[$rate], $rate),
             });
         }
 
-        $netTotal = array_sum($net);
+        $netTotal = $linesTotal - $discountTotal;
         $vatTotal = array_sum(array_column($vat, 'vatCents'));
 
-        return new self($netTotal, $vat, $vatTotal, $netTotal + $vatTotal);
+        return new self($linesTotal, $discountTotal, $netTotal, $vat, $vatTotal, $netTotal + $vatTotal);
+    }
+
+    /** @param list<int> $lineAmounts */
+    private static function vatPerLine(array $lineAmounts, int $discountCents, int $rate): int
+    {
+        $shares = Allocation::split($discountCents, $lineAmounts);
+
+        return array_sum(array_map(
+            fn (int $amount, int $share) => QuoteLine::vatCents($amount - $share, $rate),
+            $lineAmounts,
+            $shares,
+        ));
     }
 }

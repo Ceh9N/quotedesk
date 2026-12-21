@@ -10,12 +10,24 @@ final readonly class QuoteLine
         public int $quantityMilli,
         public int $unitPriceCents,
         public int $vatRateBps,
+        public ?Discount $discount = null,
     ) {}
 
-    /** Line amount without VAT. A line is always rounded, because it is printed. */
-    public function netCents(): int
+    /** Quantity times price. Always rounded to a cent, because it is printed. */
+    public function fullCents(): int
     {
         return FixedPoint::multiplyDivide($this->quantityMilli, $this->unitPriceCents, 1000);
+    }
+
+    public function discountCents(): int
+    {
+        return $this->discount?->centsOff($this->fullCents()) ?? 0;
+    }
+
+    /** Line amount after its own discount, without VAT. */
+    public function netCents(): int
+    {
+        return $this->fullCents() - $this->discountCents();
     }
 
     public static function vatCents(int $netCents, int $vatRateBps): int

@@ -4,8 +4,11 @@ namespace App\Http\Requests;
 
 use App\Models\QuoteItem;
 use App\Money\FixedPoint;
+use App\Quotes\Discount;
+use App\Quotes\QuoteLine;
 use App\Quotes\QuoteSettings;
 use App\Rules\DecimalBetween;
+use App\Rules\DiscountText;
 use App\Rules\PlainLine;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -20,6 +23,7 @@ class QuoteItemRequest extends FormRequest
             'quantity' => ['bail', 'required', 'string', new DecimalBetween(3, 1, 999_999_999)],
             'unit_price' => ['bail', 'required', 'string', new DecimalBetween(2, 0, 99_999_999)],
             'vat_rate_bps' => ['bail', 'required', 'string', Rule::in(self::vatRates($this->route('item')))],
+            'discount' => ['bail', 'nullable', 'string', new DiscountText($this->fullCents())],
         ];
     }
 
@@ -39,7 +43,18 @@ class QuoteItemRequest extends FormRequest
             'quantity_milli' => FixedPoint::parse($input['quantity'], 3),
             'unit_price_cents' => FixedPoint::parse($input['unit_price'], 2),
             'vat_rate_bps' => (int) $input['vat_rate_bps'],
+            'discount' => Discount::parse($input['discount'] ?? ''),
         ];
+    }
+
+    /** Line amount before the discount, or null while quantity or price is not a number. */
+    private function fullCents(): ?int
+    {
+        [$quantity, $price] = [$this->input('quantity'), $this->input('unit_price')];
+        $quantity = is_string($quantity) ? FixedPoint::parse($quantity, 3) : null;
+        $price = is_string($price) ? FixedPoint::parse($price, 2) : null;
+
+        return $quantity === null || $price === null ? null : (new QuoteLine($quantity, $price, 0))->fullCents();
     }
 
     /**

@@ -21,6 +21,8 @@ th, td { text-align: left; padding: .5rem; border-bottom: 1px solid #e6e9ee; ver
 .totals .grand { font-weight: 700; border-top: 1px solid #1d2430; margin-top: .25rem; }
 .row { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: 0 1rem; align-items: end; }
 .field { margin-bottom: 1rem; align-self: start; }
+small { display: block; color: #55606f; }
+.inline .field { max-width: 24rem; }
 label { display: block; font-weight: 600; margin-bottom: .25rem; }
 input, select { width: 100%; font: inherit; padding: .5rem; border: 1px solid #858d9b; border-radius: 4px; background: #fff; }
 [aria-invalid] { border-color: #b3261e; }

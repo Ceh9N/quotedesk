@@ -14,4 +14,5 @@
         </select>
         @error('vat_rate_bps')<p class="error" id="vat_rate_bps-error">{{ $message }}</p>@enderror
     </div>
+    <x-field name="discount" label="Discount, 10% or 25.00" maxlength="20" :value="$item?->discount" />
 </div>

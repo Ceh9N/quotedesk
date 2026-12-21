@@ -3,7 +3,7 @@ FROM dunglas/frankenphp:1-php8.5 AS base
 # The binary carries a file capability for ports below 1024. The app listens on
 # 8080, and the kernel refuses to start such a binary once a pod drops all
 # capabilities, so the capability is removed.
-RUN install-php-extensions pdo_pgsql \
+RUN install-php-extensions bcmath pdo_pgsql \
     && setcap -r /usr/local/bin/frankenphp \
     && useradd --uid 10001 --no-create-home app
 WORKDIR /app

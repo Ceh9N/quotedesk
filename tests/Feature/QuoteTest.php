@@ -3,9 +3,12 @@
 namespace Tests\Feature;
 
 use App\Models\Quote;
+use App\Quotes\Discount;
+use App\Quotes\DiscountKind;
 use App\Quotes\VatRounding;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -126,6 +129,12 @@ class QuoteTest extends TestCase
             'half a cent' => ['unit_price', '0.005'],
             'too expensive' => ['unit_price', '1000000'],
             'price as array' => ['unit_price', ['1']],
+            'discount in words' => ['discount', 'ten'],
+            'zero discount' => ['discount', '0'],
+            'negative discount' => ['discount', '-5'],
+            'over 100%' => ['discount', '100.01%'],
+            'more than the line' => ['discount', '49.99'],
+            'discount as array' => ['discount', ['5']],
             'unknown rate' => ['vat_rate_bps', '2000'],
             'rate as array' => ['vat_rate_bps', ['2100']],
         ];
@@ -158,6 +167,8 @@ class QuoteTest extends TestCase
             'zero quantity' => [['quantity_milli' => 0]],
             'negative price' => [['unit_price_cents' => -1]],
             'VAT over 100%' => [['vat_rate_bps' => 10_001]],
+            'discount over 100%' => [['discount' => new Discount(DiscountKind::Percent, 10_001)]],
+            'zero discount' => [['discount' => new Discount(DiscountKind::Amount, 0)]],
         ];
     }
 
@@ -187,6 +198,78 @@ class QuoteTest extends TestCase
         $this->expectException(InvalidArgumentException::class);
 
         $this->quote();
+    }
+
+    public function test_line_and_quote_discounts_lower_the_total_and_its_vat(): void
+    {
+        $quote = $this->quote();
+        $this->post("/quotes/{$quote->id}/items", [...self::LINE, 'quantity' => '1', 'unit_price' => '200', 'discount' => '10%'])->assertSessionHasNoErrors();
+        $this->post("/quotes/{$quote->id}/items", [...self::LINE, 'quantity' => '1', 'unit_price' => '25', 'vat_rate_bps' => '900', 'discount' => '5.00'])->assertSessionHasNoErrors();
+
+        $this->get("/quotes/{$quote->id}")->assertDontSee('Sum of lines')
+            ->assertSeeInOrder(['Discount 10% of 200.00', '180.00', 'Discount 5.00', '20.00', 'EUR 200.00']);
+
+        $this->put("/quotes/{$quote->id}/discount", ['quote_discount' => '10 %'])->assertRedirect("/quotes/{$quote->id}");
+
+        // 200.00 - 20.00, split 18.00 and 2.00 between the rates.
+        $this->get("/quotes/{$quote->id}")->assertSeeInOrder([
+            'Sum of lines', 'EUR 200.00', 'Discount 10%', '−EUR 20.00', 'EUR 180.00',
+            'VAT 21% on 162.00', 'EUR 34.02', 'VAT 9% on 18.00', 'EUR 1.62', 'EUR 215.64',
+        ])->assertSee('value="10%"', false);
+        $this->get('/quotes')->assertSee('EUR 215.64');
+
+        $this->put("/quotes/{$quote->id}/discount", ['quote_discount' => ''])->assertRedirect();
+        $this->assertNull($quote->fresh()->discount);
+    }
+
+    public function test_editing_a_line_shows_keeps_and_removes_its_discount(): void
+    {
+        $quote = $this->quote();
+        $this->post("/quotes/{$quote->id}/items", [...self::LINE, 'discount' => '12.5%']);
+        $item = $quote->items()->sole();
+        $url = "/quotes/{$quote->id}/items/{$item->id}";
+
+        $this->get("{$url}/edit")->assertSee('value="12.5%"', false);
+        $this->put($url, [...self::LINE, 'discount' => '49.98'])->assertSessionHasNoErrors();
+        $this->assertSame(0, $item->fresh()->toLine()->netCents());
+        $this->put($url, [...self::LINE, 'discount' => ''])->assertSessionHasNoErrors();
+        $this->assertNull($item->fresh()->discount);
+    }
+
+    public function test_refuses_a_quote_discount_that_makes_no_sense(): void
+    {
+        $quote = $this->quote();
+        $this->post("/quotes/{$quote->id}/items", self::LINE);
+
+        foreach (['49.99', '101%', '0%', '%', 'abc', '1,5', ['5']] as $value) {
+            $this->from("/quotes/{$quote->id}")->followingRedirects()
+                ->put("/quotes/{$quote->id}/discount", ['quote_discount' => $value])
+                ->assertOk()->assertSee('id="quote_discount-error"', false)->assertDontSee('id="discount-error"', false);
+        }
+
+        $this->assertNull($quote->fresh()->discount);
+    }
+
+    public function test_a_quote_discount_never_goes_below_zero_after_lines_are_removed(): void
+    {
+        $quote = $this->quote();
+        $this->post("/quotes/{$quote->id}/items", self::LINE);
+        $this->post("/quotes/{$quote->id}/items", [...self::LINE, 'quantity' => '1', 'unit_price' => '10']);
+        $this->put("/quotes/{$quote->id}/discount", ['quote_discount' => '50.00'])->assertSessionHasNoErrors();
+
+        $this->delete("/quotes/{$quote->id}/items/{$quote->items()->first()->id}");
+
+        $this->assertSame(0, $quote->fresh()->totals()->grossCents);
+        $this->get("/quotes/{$quote->id}")->assertSee('50.00 was agreed, but the lines are worth less.')->assertSee('−EUR 10.00');
+    }
+
+    public function test_the_database_refuses_a_discount_kind_without_a_value(): void
+    {
+        $quote = $this->quote();
+
+        $this->expectException(QueryException::class);
+
+        DB::table('quotes')->where('id', $quote->id)->update(['discount_kind' => 'percent']);
     }
 
     public function test_text_is_escaped(): void

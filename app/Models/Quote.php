@@ -11,11 +11,11 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Quote extends Model
 {
-    protected $fillable = ['client_name', 'title'];
+    protected $fillable = ['client_name', 'title', 'discount'];
 
     protected function casts(): array
     {
-        return ['vat_rounding' => VatRounding::class];
+        return ['vat_rounding' => VatRounding::class, 'discount' => DiscountCast::class];
     }
 
     protected static function booted(): void
@@ -42,7 +42,7 @@ class Quote extends Model
     /** Always calculated from the items, so it cannot disagree with them. */
     public function totals(): QuoteTotals
     {
-        return QuoteTotals::of($this->items->map->toLine(), $this->vat_rounding);
+        return QuoteTotals::of($this->items->map->toLine(), $this->vat_rounding, $this->discount);
     }
 
     public function money(int $cents): string
