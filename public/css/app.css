@@ -147,6 +147,7 @@ button:hover, .button:hover { background: var(--blue-dark); border-color: var(--
 .confirm button { margin-top: .5rem; white-space: nowrap; }
 .tools .confirm summary { padding: .625rem .25rem; }
 .pages { display: flex; gap: .75rem; margin-top: 1.25rem; }
+.tag { display: inline-block; margin-left: .25rem; padding: 0 .375rem; border: 1px solid var(--copy-edge); border-radius: var(--radius); background: var(--copy); color: var(--ink); font-size: .75rem; font-weight: 600; line-height: 1.5; vertical-align: .1em; }
 .hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
 @media (pointer: coarse) {

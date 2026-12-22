@@ -16,7 +16,7 @@ class Quote extends Model
 
     protected function casts(): array
     {
-        return ['vat_rounding' => VatRounding::class, 'discount' => DiscountCast::class, 'link_expires_at' => 'immutable_datetime'];
+        return ['vat_rounding' => VatRounding::class, 'discount' => DiscountCast::class, 'link_expires_at' => 'immutable_datetime', 'is_simulated' => 'boolean'];
     }
 
     protected static function booted(): void

@@ -2,7 +2,7 @@
 <x-layout :title="$quote->number()">
     <div class="heading">
         <div>
-            <h1><span class="number">{{ $quote->number() }}</span> {{ $quote->title }}</h1>
+            <h1><span class="number">{{ $quote->number() }}@if ($quote->is_simulated) <span class="tag">Demo</span>@endif</span> {{ $quote->title }}</h1>
             <p>For {{ $quote->client_name }}</p>
         </div>
         <div class="tools">

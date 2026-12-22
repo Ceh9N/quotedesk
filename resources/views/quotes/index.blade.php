@@ -25,7 +25,7 @@
                 <tbody role="rowgroup">
                 @foreach ($quotes as $quote)
                     <tr role="row">
-                        <td role="cell" class="id"><a href="{{ route('quotes.show', $quote) }}">{{ $quote->number() }}</a></td>
+                        <td role="cell" class="id"><a href="{{ route('quotes.show', $quote) }}">{{ $quote->number() }}</a>@if ($quote->is_simulated) <span class="tag">Demo</span>@endif</td>
                         <td role="cell">{{ $quote->client_name }}</td>
                         <td role="cell">{{ $quote->title }}</td>
                         <td role="cell" class="link">

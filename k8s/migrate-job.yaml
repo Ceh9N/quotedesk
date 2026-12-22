@@ -18,7 +18,8 @@ spec:
         - name: migrate
           image: quotedesk:local
           imagePullPolicy: IfNotPresent
-          command: [php, artisan, migrate, --force]
+          # Demo quotes are added once and marked as simulated. Real quotes are left alone.
+          command: [sh, -c, php artisan migrate --force && php artisan quotedesk:demo]
           env:
             - name: APP_KEY
               valueFrom:

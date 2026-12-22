@@ -26,7 +26,7 @@ services:
       - -c
       - |
         export APP_KEY="$${APP_KEY:-base64:$$(head -c 32 /dev/urandom | base64)}"
-        php artisan migrate --force && exec frankenphp run --config /etc/frankenphp/Caddyfile
+        php artisan migrate --force && php artisan quotedesk:demo && exec frankenphp run --config /etc/frankenphp/Caddyfile
     ports: ["127.0.0.1:8082:8080"]
 
   test-db:
