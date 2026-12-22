@@ -5,7 +5,22 @@ client, a list of lines and optional discounts. The app calculates the total,
 the VAT for each rate and the amount to pay, exact to the cent. The client gets
 a PDF or a link that expires.
 
-> In progress. Every feature works. Demo data and screenshots come next.
+![A quote on a desktop: three lines, totals with a 5% discount and VAT, and a yellow panel with the client link](docs/screenshots/quote.png)
+
+<p>
+  <img src="docs/screenshots/quote-phone.png" width="260" alt="The same quote on a phone: each line is a block with the amount at the top right">
+  <img src="docs/screenshots/client-phone.png" width="260" alt="The page the client opens from the link: sender, quote number, lines and the total of EUR 2,362.09">
+</p>
+
+The list shows every quote with its total and the state of its client link.
+
+![List of six demo quotes with their client, subject, link state and total](docs/screenshots/quotes.png)
+
+The PDF uses the same template as the client page.
+
+![Top of the PDF of the same quote](docs/screenshots/pdf.png)
+
+The data in the screenshots is made up, see [Demo data](#demo-data).
 
 ## How amounts are calculated
 
@@ -140,6 +155,23 @@ To remove the app and its data:
 kubectl --context kind-portfolio delete namespace quotedesk
 ```
 
+## Demo data
+
+Both ways of running the app add six demo quotes on start, unless they are
+already there. Every client is made up. They cover discounts, VAT at 9% and
+21%, an open link, an expired link and a quote without lines.
+
+Demo quotes are marked `is_simulated` in the database and carry a **Demo**
+label on the internal pages. Clients never see the label. To create them again,
+or to add them to another database:
+
+```bash
+docker compose exec web php artisan quotedesk:demo --replace
+kubectl --context kind-portfolio -n quotedesk exec deploy/quotedesk -- php artisan quotedesk:demo --replace
+```
+
+`--replace` removes only demo quotes. Other quotes are never read or changed.
+
 ## Tests
 
 ```bash
@@ -148,7 +180,8 @@ docker compose run --build --rm test
 
 The tests run against their own PostgreSQL, which keeps its data in memory.
 They cover rounding, discounts, totals, the largest amounts, form and database limits,
-settings, all pages, error messages, link expiry and the text inside the PDF.
+settings, all pages, error messages, link expiry, the text inside the PDF
+and the demo data.
 
 ## Project layout
 
@@ -158,12 +191,14 @@ app/Money/Allocation.php   Splits an amount without losing a cent
 app/Quotes/                Lines, discounts, VAT, totals and settings
 app/Pdf/QuotePdf.php       PDF settings and page numbers
 app/Models/                Quote and QuoteItem
+app/Console/Commands/      quotedesk:demo
 app/Http/                  Controllers and form validation
 app/Rules/                 Checks for decimals, discounts and single-line text
 config/quotedesk.php       Business settings
 routes/shared.php          Client pages, separate from the internal ones
 resources/views/           Pages
 docs/DESIGN.md             Colours, layout and accessibility
+docs/screenshots/          Pictures used in this file
 k8s/                       Kubernetes manifests and local-up.sh
 ```
 
